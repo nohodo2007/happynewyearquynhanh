@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Chúc Mừng Năm Mới 2026</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+    }
+    canvas {
+        display: block;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.onresize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+};
+
+// ================= DATA =================
+const texts = [
+    "Happy New Year",
+    "Chúc Mừng",
+    "Năm Mới 2026",
+    "An Khang",
+    "Thịnh Vượng"
+];
+
+let dots = [];
+let textIndex = -1;
+let lastSwitch = 0;
+const textDelay = 2000;
+
+// ================= DOT TEXT =================
+function createDotText(lines) {
+    dots = [];
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "white";
+
+    lines.forEach(line => {
+        ctx.font = `bold ${line.size}px Arial`;
+        ctx.fillText(line.text, canvas.width/2, canvas.height/2 + line.y);
+    });
+
+    const img = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for (let y = 0; y < canvas.height; y += 6) {
+        for (let x = 0; x < canvas.width; x += 6) {
+            const i = (y * canvas.width + x) * 4;
+            if (img[i + 3] > 150) {
+                dots.push({
+                    x: Math.random()*canvas.width,
+                    y: Math.random()*canvas.height,
+                    tx: x,
+                    ty: y,
+                    color: `hsl(${Math.random()*360},100%,60%)`
+                });
+            }
+        }
+    }
+}
+
+function drawDots() {
+    dots.forEach(d => {
+        d.x += (d.tx - d.x) * 0.1;
+        d.y += (d.ty - d.y) * 0.1;
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 2, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+// ================= FIREWORK =================
+let fireworks = [];
+
+function createFirework() {
+    const x = Math.random()*canvas.width;
+    const y = Math.random()*canvas.height/2;
+    for (let i = 0; i < 80; i++) {
+        fireworks.push({
+            x, y,
+            vx: (Math.random()-0.5)*6,
+            vy: (Math.random()-0.5)*6,
+            life: 60,
+            color: `hsl(${Math.random()*360},100%,60%)`
+        });
+    }
+}
+
+function drawFireworks() {
+    for (let i = fireworks.length-1; i >= 0; i--) {
+        const f = fireworks[i];
+        f.x += f.vx;
+        f.y += f.vy;
+        f.vy += 0.05;
+        f.life--;
+
+        ctx.fillStyle = f.color;
+        ctx.fillRect(f.x, f.y, 2, 2);
+
+        if (f.life <= 0) fireworks.splice(i,1);
+    }
+}
+
+// ================= COUNTDOWN =================
+let countdown = 5;
+let lastCount = Date.now();
+
+function drawCountdown() {
+    ctx.font = "bold 140px Arial";
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(countdown, canvas.width/2, canvas.height/2);
+}
+
+// ================= MAIN LOOP =================
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const now = Date.now();
+
+    if (countdown > 0) {
+        drawCountdown();
+        if (now - lastCount > 1000) {
+            countdown--;
+            lastCount = now;
+            createFirework();
+        }
+    } else {
+        if (now - lastSwitch > textDelay) {
+            textIndex++;
+            lastSwitch = now;
+
+            if (textIndex < texts.length) {
+                createDotText([
+                    { text: texts[textIndex], size: 120, y: 0 }
+                ]);
+            }
+
+            // DÒNG CUỐI: CÙNG 1 TRANG
+            if (textIndex === texts.length) {
+                createDotText([
+                    { text: "Happy New Year", size: 120, y: -60 },
+                    { text: "Quynh Anh", size: 90, y: 80 }
+                ]);
+            }
+        }
+
+        drawDots();
+        if (Math.random() < 0.05) createFirework();
+        drawFireworks();
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
